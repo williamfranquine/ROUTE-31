@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -15,18 +16,22 @@
     main{max-width:900px;margin:auto;padding:18px}
     .notice{background:#fff4d6;border:1px solid #f0d48a;padding:12px;border-radius:12px;font-size:14px}
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}
-    button{border:0;border-radius:14px;padding:20px 12px;background:#fff;color:#1557a6;font-weight:700;font-size:17px;box-shadow:0 2px 9px #163b6418;min-height:90px}
+    button{border:0;border-radius:14px;padding:16px 12px;background:#fff;color:#1557a6;font-weight:700;font-size:16px;box-shadow:0 2px 9px #163b6418;min-height:60px;margin:4px 0}
     button.primary{background:#1557a6;color:white}
+    button.danger{background:#a83232;color:white}
     section.panel{background:white;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 2px 9px #163b6418}
     label{display:block;font-weight:700;margin:12px 0 6px}
     input,select,textarea{width:100%;padding:12px;border:1px solid #b9c9da;border-radius:9px;font:inherit}
     .hidden{display:none}.muted{color:#60758b;font-size:13px}
+    .record{border:1px solid #d8e2ed;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdff}
+    .record button{min-height:42px;padding:10px 12px;font-size:14px}
+    .top-actions{display:flex;flex-wrap:wrap;gap:8px}
   </style>
 </head>
 <body>
 <header><h1>ROUTE 31</h1><p>Gestion des interventions routières</p></header>
 <main>
-  <p class="notice"><strong>Version personnelle de test.</strong> Les données restent sur cet appareil. Ne pas saisir de données professionnelles confidentielles.</p>
+  <p class="notice"><strong>Version personnelle de test.</strong> Les données restent sur cet appareil. Ne pas saisir de données professionnelles confidentielles. L'accès responsable par code est provisoire et n'est pas une protection sécurisée.</p>
   <section class="panel" id="session">
     <h2>Session agent</h2>
     <label for="agent">Sélectionner votre nom</label>
@@ -40,6 +45,7 @@
     <button data-open="carte">Carte</button>
     <button data-open="tournees">Tournées</button>
     <button data-open="historique">Historique</button>
+    <button data-manager="true">Espace responsable</button>
   </div>
   <section class="panel hidden" id="intervention">
     <h2>Nouvelle intervention</h2>
@@ -56,17 +62,50 @@
   <section class="panel hidden" id="carte"><h2>Carte</h2><p>La carte réelle et le positionnement GPS seront intégrés dans une prochaine étape.</p></section>
   <section class="panel hidden" id="tournees"><h2>Tournées</h2><p>Préparation des tournées à venir.</p><p>Modes prévus : par route ou par fil d'eau.</p></section>
   <section class="panel hidden" id="historique"><h2>Historique</h2><div id="records">Aucune intervention enregistrée.</div></section>
+  <section class="panel hidden" id="responsable">
+    <div class="top-actions">
+      <h2 style="flex:1">Espace responsable</h2>
+      <button id="closeManager">Fermer</button>
+    </div>
+    <p class="muted">Consultation et modification des interventions enregistrées sur cet appareil.</p>
+    <div id="managerRecords">Aucune intervention enregistrée.</div>
+  </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 let records=JSON.parse(localStorage.getItem('route31_records')||'[]');
-function refresh(){ $('records').innerHTML=records.length?records.map((r,i)=>`<p><b>${i+1}. ${r.category}</b> — ${r.commune||'Commune non renseignée'} — ${r.route||''}<br><span class="muted">${r.date}</span></p>`).join(''):'Aucune intervention enregistrée.'; }
+function saveRecords(){localStorage.setItem('route31_records',JSON.stringify(records));refresh();}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function refresh(){
+  $('records').innerHTML=records.length?records.map((r,i)=>`<div class="record"><b>${i+1}. ${safe(r.category)}</b> — ${safe(r.commune||'Commune non renseignée')} — ${safe(r.route||'')}<br><span class="muted">${safe(r.date||'')}</span></div>`).join(''):'Aucune intervention enregistrée.';
+  $('managerRecords').innerHTML=records.length?records.map((r,i)=>`<div class="record"><b>${i+1}. ${safe(r.category)}</b><br>Agent : ${safe(r.agent||'Non renseigné')}<br>Commune : ${safe(r.commune||'—')}<br>Route : ${safe(r.route||'—')}<br>PR : ${safe(r.pr||'—')}<br>Parc véhicule : ${safe(r.vehicle||'—')}<br>Description : ${safe(r.description||'—')}<br><span class="muted">Créée le : ${safe(r.date||'—')}</span><br><button class="primary" onclick="editRecord(${i})">Modifier cette intervention</button></div>`).join(''):'Aucune intervention enregistrée.';
+}
+window.editRecord=function(i){
+  const r=records[i]; if(!r)return;
+  const commune=prompt('Commune :',r.commune||''); if(commune===null)return;
+  const route=prompt('Route :',r.route||''); if(route===null)return;
+  const pr=prompt('PR :',r.pr||''); if(pr===null)return;
+  const description=prompt('Description :',r.description||''); if(description===null)return;
+  records[i]={...r,commune,route,pr,description};
+  saveRecords(); alert('Intervention mise à jour.');
+};
 const savedAgent=localStorage.getItem('route31_agent')||'';
 if(savedAgent){$('agent').value=savedAgent;$('active').textContent='Agent actif : '+savedAgent;}
 $('start').onclick=()=>{const name=$('agent').value.trim();if(!name){alert('Renseignez votre nom.');return;}localStorage.setItem('route31_agent',name);$('active').textContent='Agent actif : '+name;};
 $('logout').onclick=()=>{localStorage.removeItem('route31_agent');$('active').textContent='Aucun agent connecté.';$('agent').value='';};
-document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{document.querySelectorAll('section.panel').forEach(p=>{if(['intervention','carte','tournees','historique'].includes(p.id))p.classList.add('hidden')});$(b.dataset.open).classList.remove('hidden');});
-$('save').onclick=()=>{records.push({agent:localStorage.getItem('route31_agent')||'',category:$('category').value,commune:$('commune').value,route:$('route').value,pr:$('pr').value,vehicle:$('vehicle').value,description:$('description').value,date:new Date().toLocaleString('fr-FR')});localStorage.setItem('route31_records',JSON.stringify(records));refresh();alert('Intervention enregistrée sur cet appareil.');};
+function hidePanels(){document.querySelectorAll('section.panel').forEach(p=>{if(['intervention','carte','tournees','historique','responsable'].includes(p.id))p.classList.add('hidden')});}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{hidePanels();$(b.dataset.open).classList.remove('hidden');});
+document.querySelector('[data-manager]').onclick=()=>{
+  const code=prompt('Code d’accès responsable :');
+  if(code===null)return;
+  if(code!=='3100'){alert('Code incorrect.');return;}
+  hidePanels();$('responsable').classList.remove('hidden');refresh();
+};
+$('closeManager').onclick=()=>{$('responsable').classList.add('hidden');};
+$('save').onclick=()=>{
+  records.push({agent:localStorage.getItem('route31_agent')||'',category:$('category').value,commune:$('commune').value,route:$('route').value,pr:$('pr').value,vehicle:$('vehicle').value,description:$('description').value,date:new Date().toLocaleString('fr-FR')});
+  saveRecords();alert('Intervention enregistrée sur cet appareil.');
+};
 refresh();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
