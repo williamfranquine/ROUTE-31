@@ -1,0 +1,9 @@
+{
+  "name": "ROUTE 31",
+  "short_name": "ROUTE 31",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f6fb",
+  "theme_color": "#1557a6",
+  "lang": "fr"
+}

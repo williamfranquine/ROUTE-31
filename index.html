@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1557a6">
+  <meta name="description" content="ROUTE 31 - Gestion des interventions routières">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>ROUTE 31</title>
+  <style>
+    :root{font-family:Arial,sans-serif;color:#17324f;background:#f2f6fb}
+    *{box-sizing:border-box}body{margin:0}
+    header{background:#1557a6;color:white;padding:22px 18px}
+    header h1{margin:0;font-size:28px}header p{margin:6px 0 0;opacity:.9}
+    main{max-width:900px;margin:auto;padding:18px}
+    .notice{background:#fff4d6;border:1px solid #f0d48a;padding:12px;border-radius:12px;font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}
+    button{border:0;border-radius:14px;padding:20px 12px;background:#fff;color:#1557a6;font-weight:700;font-size:17px;box-shadow:0 2px 9px #163b6418;min-height:90px}
+    button.primary{background:#1557a6;color:white}
+    section.panel{background:white;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 2px 9px #163b6418}
+    label{display:block;font-weight:700;margin:12px 0 6px}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #b9c9da;border-radius:9px;font:inherit}
+    .hidden{display:none}.muted{color:#60758b;font-size:13px}
+  </style>
+</head>
+<body>
+<header><h1>ROUTE 31</h1><p>Gestion des interventions routières</p></header>
+<main>
+  <p class="notice"><strong>Version personnelle de test.</strong> Les données restent sur cet appareil. Ne pas saisir de données professionnelles confidentielles.</p>
+  <section class="panel" id="session">
+    <h2>Session agent</h2>
+    <label for="agent">Sélectionner votre nom</label>
+    <input id="agent" placeholder="Nom de l'agent">
+    <button class="primary" id="start">Démarrer ma journée</button>
+    <p id="active" class="muted">Aucun agent connecté.</p>
+    <button id="logout">Terminer ma journée</button>
+  </section>
+  <div class="grid">
+    <button class="primary" data-open="intervention">Interventions</button>
+    <button data-open="carte">Carte</button>
+    <button data-open="tournees">Tournées</button>
+    <button data-open="historique">Historique</button>
+  </div>
+  <section class="panel hidden" id="intervention">
+    <h2>Nouvelle intervention</h2>
+    <label>Catégorie</label>
+    <select id="category"><option>Signalisation</option><option>Route</option><option>Accotements</option><option>Élagage</option><option>Abattage</option></select>
+    <label>Commune</label><input id="commune" placeholder="Ex. Carbonne">
+    <label>Route</label><input id="route" placeholder="Ex. RD ...">
+    <label>PR</label><input id="pr" placeholder="Point de repère">
+    <label>Numéro de parc du véhicule</label><input id="vehicle" placeholder="À renseigner pour cette intervention">
+    <label>Description</label><textarea id="description" rows="3"></textarea>
+    <button class="primary" id="save">Enregistrer sur cet appareil</button>
+    <p class="muted">Enregistrement local de démonstration uniquement.</p>
+  </section>
+  <section class="panel hidden" id="carte"><h2>Carte</h2><p>La carte réelle et le positionnement GPS seront intégrés dans une prochaine étape.</p></section>
+  <section class="panel hidden" id="tournees"><h2>Tournées</h2><p>Préparation des tournées à venir.</p><p>Modes prévus : par route ou par fil d'eau.</p></section>
+  <section class="panel hidden" id="historique"><h2>Historique</h2><div id="records">Aucune intervention enregistrée.</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let records=JSON.parse(localStorage.getItem('route31_records')||'[]');
+function refresh(){ $('records').innerHTML=records.length?records.map((r,i)=>`<p><b>${i+1}. ${r.category}</b> — ${r.commune||'Commune non renseignée'} — ${r.route||''}<br><span class="muted">${r.date}</span></p>`).join(''):'Aucune intervention enregistrée.'; }
+const savedAgent=localStorage.getItem('route31_agent')||'';
+if(savedAgent){$('agent').value=savedAgent;$('active').textContent='Agent actif : '+savedAgent;}
+$('start').onclick=()=>{const name=$('agent').value.trim();if(!name){alert('Renseignez votre nom.');return;}localStorage.setItem('route31_agent',name);$('active').textContent='Agent actif : '+name;};
+$('logout').onclick=()=>{localStorage.removeItem('route31_agent');$('active').textContent='Aucun agent connecté.';$('agent').value='';};
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{document.querySelectorAll('section.panel').forEach(p=>{if(['intervention','carte','tournees','historique'].includes(p.id))p.classList.add('hidden')});$(b.dataset.open).classList.remove('hidden');});
+$('save').onclick=()=>{records.push({agent:localStorage.getItem('route31_agent')||'',category:$('category').value,commune:$('commune').value,route:$('route').value,pr:$('pr').value,vehicle:$('vehicle').value,description:$('description').value,date:new Date().toLocaleString('fr-FR')});localStorage.setItem('route31_records',JSON.stringify(records));refresh();alert('Intervention enregistrée sur cet appareil.');};
+refresh();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
